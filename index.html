@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Probenahme & Laborauswertung – RM-Umwelttechnik</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+          crossorigin="anonymous"></script>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 1rem;
+      background: #f4f6f8;
+    }
+
+    .pageHeader {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .pageHeader img {
+      height: 40px;
+      width: auto;
+      border-radius: 6px;
+    }
+
+    .headerText {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85rem;
+    }
+
+    .companyName {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .shopUrl {
+      color: #2c7be5;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.3rem;
+      margin: 0.3rem 0 0.6rem;
+    }
+
+    form {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    fieldset {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    legend {
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0 0.25rem;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85rem;
+      margin-bottom: 0.4rem;
+    }
+
+    input, select, textarea {
+      font-size: 0.9rem;
+      padding: 0.35rem 0.45rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-family: inherit;
+    }
+
+    textarea {
+      min-height: 60px;
+      resize: vertical;
+    }
+
+    input[type="number"] {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .inline label {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.25rem;
+      margin-bottom: 0;
+    }
+
+    button {
+      font-size: 1rem;
+      padding: 0.6rem;
+      border-radius: 8px;
+      border: none;
+      background: #2c7be5;
+      color: #fff;
+      font-weight: 600;
+      margin-top: 0.5rem;
+    }
+
+    button.secondary {
+      background: #6c757d;
+    }
+
+    button.danger {
+      background: #e55353;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    #sigContainer {
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 0.5rem;
+      background: #fafafa;
+    }
+
+    #sigPad {
+      width: 100%;
+      height: 150px;
+      border: 1px dashed #999;
+      border-radius: 6px;
+      touch-action: none;
+    }
+
+    #sigButtons {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 0.5rem;
+      gap: 0.5rem;
+    }
+
+    small {
+      font-size: 0.75rem;
+      color: #666;
+    }
+
+    #formButtons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    #formButtons button {
+      flex: 1 1 100%;
+    }
+
+    @media (min-width: 600px) {
+      #formButtons button {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header class="pageHeader">
+  <!-- Logo-Datei im gleichen Ordner wie diese HTML: logo.png -->
+  <img id="logoImg" src="logo.png" alt="Logo RM-Umwelttechnik">
+  <div class="headerText">
+    <span class="companyName">RM-Umwelttechnik</span>
+    <span class="shopUrl">Onlineshop: rm-umwelttechnik.de</span>
+  </div>
+</header>
+
+<h1>Probenahmeprotokoll & Laborauswertung</h1>
+
+<div id="formButtons">
+  <button type="button" id="saveLocal" class="secondary">Formulardaten lokal speichern</button>
+  <button type="button" id="loadLocal" class="secondary">Formulardaten laden</button>
+  <button type="button" id="exportJson" class="secondary">Daten-Datei exportieren</button>
+</div>
+
+<form id="probenForm">
+  <!-- KOPFDATEN -->
+  <fieldset>
+    <legend>Anlagendaten</legend>
+    <label>Anlagenbezeichnung
+      <input id="anlage">
+    </label>
+    <label>Betreiber der Anlage (Name)
+      <input id="betreiber">
+    </label>
+    <label>Straße / Nr.
+      <input id="strasse">
+    </label>
+    <label>Gemeinde
+      <input id="gemeinde">
+    </label>
+    <label>Ausbaugröße (EW)
+      <input type="number" id="ausbau" inputmode="decimal">
+    </label>
+    <label>Monat
+      <input id="monat" placeholder="z. B. Mai">
+    </label>
+    <label>Jahr
+      <input type="number" id="jahr" value="2025" inputmode="decimal">
+    </label>
+    <label>Probe Nr.
+      <input id="probeNr">
+    </label>
+    <label>Anlagentyp
+      <input id="anlagentyp" placeholder="z. B. belüfteter Abwasserteich + NKT">
+    </label>
+    <label>Belüftungsart
+      <input id="belueftungsart" placeholder="z. B. Gebläse">
+    </label>
+  </fieldset>
+
+  <!-- PROBENAHME -->
+  <fieldset>
+    <legend>Probenahme</legend>
+    <label>Datum der Probenahme
+      <input type="date" id="datum" required>
+    </label>
+    <label>Wochentag
+      <input id="wochentag" readonly>
+    </label>
+    <label>Uhrzeit
+      <input type="time" id="uhrzeit" required>
+    </label>
+
+    <label>Datum der letzten Probe
+      <input type="date" id="letzteDatum">
+    </label>
+    <label>Wochentag letzte Probe
+      <input id="letzteWochentag" readonly>
+    </label>
+    <label>Uhrzeit letzte Probe
+      <input type="time" id="letzteZeit">
+    </label>
+
+    <label>Wetterschlüssel (1–7)
+      <input type="number" id="wetterschluessel" min="1" max="7" inputmode="decimal">
+    </label>
+    <label>Temperatur Biologie (°C)
+      <input type="number" step="0.1" id="tempBiologie" inputmode="decimal">
+    </label>
+    <label>Lufttemperatur (°C)
+      <input type="number" step="0.1" id="lufttemp" inputmode="decimal">
+    </label>
+  </fieldset>
+
+  <!-- PROBENAHMESTELLE / ABLUF -->
+  <fieldset>
+    <legend>Probenahmestelle / Ablauf</legend>
+    <div class="inline">
+      <span>Probenahmestelle:</span>
+      <label><input type="radio" name="stelle" id="stelleZulauf" value="Zulauf"> Zulauf</label>
+      <label><input type="radio" name="stelle" id="stelleAblauf" value="Ablauf"> Ablauf</label>
+    </div>
+
+    <label>Trübung Ablauf
+      <select id="truebung">
+        <option value="">– auswählen –</option>
+        <option>klar/durchsichtig</option>
+        <option>schwach getrübt</option>
+        <option>stark getrübt</option>
+        <option>undurchsichtig</option>
+      </select>
+    </label>
+
+    <label>Geruch Ablauf
+      <select id="geruch">
+        <option value="">– auswählen –</option>
+        <option>ohne</option>
+        <option>erdig</option>
+        <option>fäkalisch</option>
+        <option>muffig/moderig</option>
+        <option>faulig</option>
+        <option>jauchig</option>
+        <option>stinkend</option>
+      </select>
+    </label>
+
+    <label>Schwimmstoffe im Auslauf
+      <select id="schwimmstoffe">
+        <option value="">– auswählen –</option>
+        <option>keine</option>
+        <option>wenige</option>
+        <option>viele</option>
+      </select>
+    </label>
+
+    <label>Ablauf – Abwassertemperatur (°C)
+      <input type="number" step="0.1" id="abwTemp" inputmode="decimal">
+    </label>
+    <label>Ablauf – pH-Wert
+      <input type="number" step="0.1" id="ph" inputmode="decimal">
+    </label>
+    <label>Ablauf – elektrische Leitfähigkeit (µS/cm)
+      <input type="number" id="leit" inputmode="decimal">
+    </label>
+    <label>Absetzbare Stoffe (ml/l)
+      <input type="number" step="0.1" id="absetz" inputmode="decimal">
+    </label>
+    <label>Sichttiefe (cm)
+      <input type="number" step="0.1" id="sichttiefe" inputmode="decimal">
+    </label>
+  </fieldset>
+
+  <!-- FUNKTIONSPRÜFUNG -->
+  <fieldset>
+    <legend>Funktionsprüfung</legend>
+    <div class="inline">
+      <label><input type="checkbox" id="fpSteuerung"> Steuerung i.O.</label>
+      <label><input type="checkbox" id="fpBelueftung"> Belüftung i.O.</label>
+      <label><input type="checkbox" id="fpSchaltuhren"> Schaltuhren i.O.</label>
+      <label><input type="checkbox" id="fpAussenanlage"> Außenanlage i.O.</label>
+    </div>
+  </fieldset>
+
+  <!-- BETRIEBSSTUNDEN GEBLÄSE -->
+  <fieldset>
+    <legend>Betriebsstunden Gebläse / Stromverbrauch</legend>
+    <label>Stand Ablesetag (h)
+      <input type="number" step="0.1" id="bstdNeu" inputmode="decimal">
+    </label>
+    <label>Stand Vormonat (h)
+      <input type="number" step="0.1" id="bstdAlt" inputmode="decimal">
+    </label>
+    <label>Elektrische Leistung (kW)
+      <input type="number" step="0.1" id="leistungKw" value="1.5" inputmode="decimal">
+    </label>
+    <small>Laufzeit und Stromverbrauch werden im PDF automatisch berechnet.</small>
+  </fieldset>
+
+  <!-- LABORWERTE -->
+  <fieldset>
+    <legend>Laborwerte</legend>
+    <small>Zulauf / Auslauf in mg/l. Nges.anorg. wird automatisch aus NH₄-N + NO₂-N + NO₃-N berechnet.</small>
+
+    <h4>BSB₅</h4>
+    <label>Zulauf (mg/l) <input type="number" step="0.001" id="bsbZ" inputmode="decimal"></label>
+    <label>Auslauf (mg/l) <input type="number" step="0.001" id="bsbA" inputmode="decimal"></label>
+    <label>Grenzwert (mg/l) <input type="number" step="0.1" id="bsbG" value="20" inputmode="decimal"></label>
+
+    <h4>CSB</h4>
+    <label>Zulauf (mg/l) <input type="number" step="0.001" id="csbZ" inputmode="decimal"></label>
+    <label>Auslauf (mg/l) <input type="number" step="0.001" id="csbA" inputmode="decimal"></label>
+    <label>Grenzwert (mg/l) <input type="number" step="0.1" id="csbG" value="90" inputmode="decimal"></label>
+
+    <h4>NH₄-N</h4>
+    <label>Zulauf (mg/l) <input type="number" step="0.001" id="nh4Z" inputmode="decimal"></label>
+    <label>Auslauf (mg/l) <input type="number" step="0.001" id="nh4A" inputmode="decimal"></label>
+    <label>Grenzwert (mg/l) <input type="number" step="0.1" id="nh4G" inputmode="decimal"></label>
+
+    <h4>NO₂-N</h4>
+    <label>Zulauf (mg/l) <input type="number" step="0.001" id="no2Z" inputmode="decimal"></label>
+    <label>Auslauf (mg/l) <input type="number" step="0.001" id="no2A" inputmode="decimal"></label>
+    <label>Grenzwert (mg/l) <input type="number" step="0.1" id="no2G" inputmode="decimal"></label>
+
+    <h4>NO₃-N</h4>
+    <label>Zulauf (mg/l) <input type="number" step="0.001" id="no3Z" inputmode="decimal"></label>
+    <label>Auslauf (mg/l) <input type="number" step="0.001" id="no3A" inputmode="decimal"></label>
+    <label>Grenzwert (mg/l) <input type="number" step="0.1" id="no3G" inputmode="decimal"></label>
+
+    <h4>Nges. anorg.</h4>
+    <label>Zulauf (mg/l) <input type="number" step="0.001" id="nAnorgZ" readonly></label>
+    <label>Auslauf (mg/l) <input type="number" step="0.001" id="nAnorgA" readonly></label>
+    <label>Grenzwert (mg/l) <input type="number" step="0.1" id="nAnorgG" value="35" inputmode="decimal"></label>
+
+    <h4>Pges.</h4>
+    <label>Zulauf (mg/l) <input type="number" step="0.001" id="pZ" inputmode="decimal"></label>
+    <label>Auslauf (mg/l) <input type="number" step="0.001" id="pA" inputmode="decimal"></label>
+    <label>Grenzwert (mg/l) <input type="number" step="0.1" id="pG" value="3" inputmode="decimal"></label>
+  </fieldset>
+
+  <!-- PARAMETER / BEURTEILUNG -->
+  <fieldset>
+    <legend>Beurteilung / Zustand</legend>
+    <div class="inline">
+      <label><input type="radio" id="zustandIO" name="zustand" value="iO"> Anlage i.O.</label>
+      <label><input type="radio" id="zustandMaengel" name="zustand" value="Maengel"> Mängel vorhanden</label>
+    </div>
+    <label>Parameter in Ordnung (Kurzbeschreibung)
+      <textarea id="paramInOrdnung" placeholder="z. B. Belüftung, Ablauf und Steuerung optisch in Ordnung."></textarea>
+    </label>
+    <label>Mängel / Bemerkungen
+      <textarea id="maengelText" placeholder="z. B. starke Trübung, defekte Pumpe, Nachrüstung erforderlich ..."></textarea>
+    </label>
+  </fieldset>
+
+  <!-- ABSCHLUSS -->
+  <fieldset>
+    <legend>Abschluss</legend>
+    <label>Ort
+      <input id="ort">
+    </label>
+    <label>Beurteilungsdatum
+      <input type="date" id="bewDatum">
+    </label>
+    <label>Bearbeiter / Abw.mstr.
+      <input id="bearbeiter">
+    </label>
+  </fieldset>
+
+  <!-- SIGNATUR -->
+  <fieldset id="sigContainer">
+    <legend>Unterschrift</legend>
+    <small>Mit dem Finger unterschreiben (iPhone/iPad):</small>
+    <canvas id="sigPad"></canvas>
+    <div id="sigButtons">
+      <button type="button" id="clearSig" class="danger">Unterschrift löschen</button>
+    </div>
+  </fieldset>
+
+  <button type="submit">PDF erstellen</button>
+</form>
+
+<script>
+  const STORAGE_KEY = "rm_proben_labor_v1";
+
+  function val(id) {
+    const el = document.getElementById(id);
+    return el ? (el.value || "") : "";
+  }
+
+  function num(id) {
+    const el = document.getElementById(id);
+    if (!el || !el.value) return 0;
+    const v = parseFloat(el.value.toString().replace(",", "."));
+    return isNaN(v) ? 0 : v;
+  }
+
+  function numOrBlank(id, digits = 3) {
+    const el = document.getElementById(id);
+    if (!el || !el.value) return "";
+    const v = parseFloat(el.value.toString().replace(",", "."));
+    if (isNaN(v)) return "";
+    return v.toFixed(digits);
+  }
+
+  function diffOrZero(neu, alt) {
+    const d = neu - alt;
+    return d < 0 ? 0 : d;
+    }
+
+  // Logo vorbereiten
+  let logoDataURL = null;
+  function prepareLogoDataURL() {
+    const img = document.getElementById("logoImg");
+    if (!img) return;
+    if (!img.complete || img.naturalWidth === 0) {
+      img.addEventListener("load", prepareLogoDataURL, { once: true });
+      return;
+    }
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const cctx = c.getContext("2d");
+    cctx.drawImage(img, 0, 0);
+    logoDataURL = c.toDataURL("image/png");
+  }
+
+  // Wochentag aus Datum
+  function weekdayDE(dateStr) {
+    if (!dateStr) return "";
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return "";
+    const days = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+    return days[d.getDay()];
+  }
+
+  function updateWeekday(dateId, targetId) {
+    const el = document.getElementById(dateId);
+    const target = document.getElementById(targetId);
+    if (!el || !target) return;
+    target.value = weekdayDE(el.value);
+  }
+
+  // Nges.anorg. automatisch berechnen
+  function recalcNges() {
+    const nh4Z = num("nh4Z"), no2Z = num("no2Z"), no3Z = num("no3Z");
+    const nh4A = num("nh4A"), no2A = num("no2A"), no3A = num("no3A");
+    const z = nh4Z + no2Z + no3Z;
+    const a = nh4A + no2A + no3A;
+    const zEl = document.getElementById("nAnorgZ");
+    const aEl = document.getElementById("nAnorgA");
+    if (zEl) zEl.value = z ? z.toFixed(3) : "";
+    if (aEl) aEl.value = a ? a.toFixed(3) : "";
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    prepareLogoDataURL();
+
+    const heute = new Date();
+    const yyyy = heute.getFullYear();
+    const mm = String(heute.getMonth() + 1).padStart(2, "0");
+    const dd = String(heute.getDate()).padStart(2, "0");
+    const hh = String(heute.getHours()).padStart(2, "0");
+    const mi = String(heute.getMinutes()).padStart(2, "0");
+
+    const datumInput = document.getElementById("datum");
+    const uhrzeitInput = document.getElementById("uhrzeit");
+    const bewDatumInput = document.getElementById("bewDatum");
+    const jahrInput = document.getElementById("jahr");
+    const bearbeiterInput = document.getElementById("bearbeiter");
+
+    if (datumInput && !datumInput.value) {
+      datumInput.value = `${yyyy}-${mm}-${dd}`;
+      updateWeekday("datum", "wochentag");
+    }
+    if (uhrzeitInput && !uhrzeitInput.value) uhrzeitInput.value = `${hh}:${mi}`;
+    if (bewDatumInput && !bewDatumInput.value) bewDatumInput.value = `${yyyy}-${mm}-${dd}`;
+    if (jahrInput && !jahrInput.value) jahrInput.value = yyyy;
+    if (bearbeiterInput && !bearbeiterInput.value) bearbeiterInput.value = "Rene Mehler";
+
+    if (datumInput) datumInput.addEventListener("change", () => updateWeekday("datum","wochentag"));
+    const letzteDatum = document.getElementById("letzteDatum");
+    if (letzteDatum) letzteDatum.addEventListener("change", () => updateWeekday("letzteDatum","letzteWochentag"));
+
+    // Nges.anorg Listener
+    ["nh4Z","no2Z","no3Z","nh4A","no2A","no3A"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", recalcNges);
+    });
+
+    // Local Storage + Export
+    document.getElementById("saveLocal").addEventListener("click", saveToLocal);
+    document.getElementById("loadLocal").addEventListener("click", loadFromLocal);
+    document.getElementById("exportJson").addEventListener("click", exportJson);
+  });
+
+  function saveToLocal() {
+    const data = {};
+    const elements = document.querySelectorAll("#probenForm input[id], #probenForm select[id], #probenForm textarea[id]");
+    elements.forEach(el => {
+      if (!el.id) return;
+      if (el.type === "checkbox" || el.type === "radio") {
+        data[el.id] = el.checked;
+      } else {
+        data[el.id] = el.value;
+      }
+    });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      alert("Formulardaten wurden lokal gespeichert.");
+    } catch (e) {
+      alert("Speichern im Local Storage fehlgeschlagen.");
+    }
+  }
+
+  function loadFromLocal() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      alert("Keine gespeicherten Daten gefunden.");
+      return;
+    }
+    try {
+      const data = JSON.parse(raw);
+      const elements = document.querySelectorAll("#probenForm input[id], #probenForm select[id], #probenForm textarea[id]");
+      elements.forEach(el => {
+        if (!el.id) return;
+        if (!(el.id in data)) return;
+        if (el.type === "checkbox" || el.type === "radio") {
+          el.checked = !!data[el.id];
+        } else {
+          el.value = data[el.id];
+        }
+      });
+      recalcNges();
+      updateWeekday("datum","wochentag");
+      updateWeekday("letzteDatum","letzteWochentag");
+      alert("Formulardaten wurden geladen.");
+    } catch (e) {
+      alert("Laden der gespeicherten Daten fehlgeschlagen.");
+    }
+  }
+
+  function exportJson() {
+    const data = {};
+    const elements = document.querySelectorAll("#probenForm input[id], #probenForm select[id], #probenForm textarea[id]");
+    elements.forEach(el => {
+      if (!el.id) return;
+      if (el.type === "checkbox" || el.type === "radio") {
+        data[el.id] = el.checked;
+      } else {
+        data[el.id] = el.value;
+      }
+    });
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const datumStr = val("datum") || new Date().toISOString().slice(0, 10);
+    const anlageName = val("anlage") || "Anlage";
+    const filename = `Proben_Labor_${datumStr}_${anlageName}.json`.replace(/[^a-zA-Z0-9_\-.]/g, "_");
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // SIGNATUR
+  let isDrawing = false;
+  let lastX = 0;
+  let lastY = 0;
+  let sigMade = false;
+
+  const canvas = document.getElementById("sigPad");
+  const ctx = canvas.getContext("2d");
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#000";
+  }
+
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    if (e.touches && e.touches[0]) {
+      return {
+        x: e.touches[0].clientX - rect.left,
+        y: e.touches[0].clientY - rect.top
+      };
+    } else {
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+  }
+
+  function startDraw(e) {
+    e.preventDefault();
+    isDrawing = true;
+    sigMade = true;
+    const pos = getPos(e);
+    lastX = pos.x;
+    lastY = pos.y;
+  }
+
+  function draw(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+    const pos = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    lastX = pos.x;
+    lastY = pos.y;
+  }
+
+  function endDraw(e) {
+    e && e.preventDefault();
+    isDrawing = false;
+  }
+
+  canvas.addEventListener("mousedown", startDraw);
+  canvas.addEventListener("mousemove", draw);
+  canvas.addEventListener("mouseup", endDraw);
+  canvas.addEventListener("mouseleave", endDraw);
+
+  canvas.addEventListener("touchstart", startDraw, { passive: false });
+  canvas.addEventListener("touchmove", draw, { passive: false });
+  canvas.addEventListener("touchend", endDraw, { passive: false });
+  canvas.addEventListener("touchcancel", endDraw, { passive: false });
+
+  document.getElementById("clearSig").addEventListener("click", () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    sigMade = false;
+  });
+
+  // FORM / PDF
+  document.getElementById("probenForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    recalcNges(); // sicherheitshalber
+    createPDF();
+  });
+
+  function createPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF("p", "mm", "a4");
+
+    if (logoDataURL) {
+      doc.addImage(logoDataURL, "PNG", 10, 8, 30, 0);
+    }
+
+    doc.setFontSize(14);
+    doc.text("Probenahmeprotokoll & Laborauswertung", 105, 15, { align: "center" });
+    doc.setFontSize(10);
+    doc.text("rm-umwelttechnik.de", 105, 21, { align: "center" });
+
+    let y = 28;
+    doc.setFontSize(10);
+
+    // Kopf
+    doc.setFont(undefined, "bold");
+    doc.text("Anlagendaten", 10, y);
+    doc.setFont(undefined, "normal");
+    y += 5;
+    doc.text("Anlagenbezeichnung: " + val("anlage"), 10, y); y += 5;
+    doc.text("Betreiber: " + val("betreiber"), 10, y); y += 5;
+    doc.text("Straße / Nr.: " + val("strasse"), 10, y); y += 5;
+    doc.text("Gemeinde: " + val("gemeinde") + "   Ausbaugröße: " + val("ausbau") + " EW", 10, y); y += 5;
+    doc.text("Anlagentyp: " + val("anlagentyp") + "   Belüftungsart: " + val("belueftungsart"), 10, y); y += 5;
+    doc.text("Monat: " + val("monat") + "   Jahr: " + val("jahr") + "   Probe Nr.: " + val("probeNr"), 10, y); y += 7;
+
+    // Probenahme
+    doc.setFont(undefined, "bold");
+    doc.text("Probenahme", 10, y);
+    doc.setFont(undefined, "normal");
+    y += 5;
+    doc.text("Datum: " + val("datum") + " (" + val("wochentag") + ")   Uhrzeit: " + val("uhrzeit"), 10, y); y += 5;
+    doc.text("Letzte Probe: " + val("letzteDatum") + " (" + val("letzteWochentag") + ")   " + val("letzteZeit"), 10, y); y += 5;
+    doc.text("Wetterschlüssel: " + val("wetterschluessel") + "   Temperatur Biologie: " + val("tempBiologie") + " °C", 10, y); y += 5;
+    doc.text("Lufttemperatur: " + val("lufttemp") + " °C", 10, y); y += 7;
+
+    // Probenahmestelle / Ablauf
+    let stelle = "";
+    if (document.getElementById("stelleZulauf").checked) stelle = "Zulauf";
+    if (document.getElementById("stelleAblauf").checked) stelle = "Ablauf";
+
+    doc.setFont(undefined, "bold");
+    doc.text("Probenahmestelle / Ablauf", 10, y);
+    doc.setFont(undefined, "normal");
+    y += 5;
+    doc.text("Probenahmestelle: " + (stelle || "-"), 10, y); y += 5;
+    doc.text("Trübung Ablauf: " + val("truebung"), 10, y); y += 5;
+    doc.text("Geruch Ablauf: " + val("geruch"), 10, y); y += 5;
+    doc.text("Schwimmstoffe im Auslauf: " + val("schwimmstoffe"), 10, y); y += 5;
+    doc.text("Ablauf Temperatur: " + val("abwTemp") + " °C   pH-Wert: " + val("ph"), 10, y); y += 5;
+    doc.text("Leitfähigkeit: " + val("leit") + " µS/cm   Absetzbare Stoffe: " + val("absetz") + " ml/l", 10, y); y += 5;
+    doc.text("Sichttiefe: " + val("sichttiefe") + " cm", 10, y); y += 7;
+
+    // Funktionsprüfung
+    const fp = [];
+    if (document.getElementById("fpSteuerung").checked) fp.push("Steuerung");
+    if (document.getElementById("fpBelueftung").checked) fp.push("Belüftung");
+    if (document.getElementById("fpSchaltuhren").checked) fp.push("Schaltuhren");
+    if (document.getElementById("fpAussenanlage").checked) fp.push("Außenanlage");
+
+    doc.setFont(undefined, "bold");
+    doc.text("Funktionsprüfung", 10, y);
+    doc.setFont(undefined, "normal");
+    y += 5;
+    doc.text("Folgende Punkte i.O.: " + (fp.join(", ") || "-"), 10, y); y += 7;
+
+    // Betriebsstunden / Strom
+    const bAlt = num("bstdAlt");
+    const bNeu = num("bstdNeu");
+    const leistung = num("leistungKw");
+    const laufzeit = diffOrZero(bNeu, bAlt);
+    const strom = laufzeit * leistung;
+
+    doc.setFont(undefined, "bold");
+    doc.text("Betriebsstunden Gebläse / Stromverbrauch", 10, y);
+    doc.setFont(undefined, "normal");
+    y += 5;
+    doc.text("Stand Ablesetag: " + (bNeu ? bNeu.toFixed(1) + " h" : "-") + "   Stand Vormonat: " + (bAlt ? bAlt.toFixed(1) + " h" : "-"), 10, y); y += 5;
+    doc.text("Laufzeit im Zeitraum: " + (laufzeit ? laufzeit.toFixed(1) + " h" : "-") +
+             "   elektrische Leistung: " + (leistung ? leistung.toFixed(2) + " kW" : "-"), 10, y); y += 5;
+    doc.text("Stromverbrauch Anlage: " + (strom ? strom.toFixed(1) + " kWh" : "-"), 10, y); y += 7;
+
+    // neue Seite für Laborauswertung
+    doc.addPage();
+    y = 20;
+
+    doc.setFont(undefined, "bold");
+    doc.text("Auswertung der Laboranalytik und Beurteilung", 10, y);
+    doc.setFont(undefined, "normal");
+    y += 6;
+
+    doc.text("Analysenzeitpunkt: " + val("datum") + " (" + val("wochentag") + ")   Uhrzeit: " + val("uhrzeit"), 10, y); y += 7;
+
+    const bsbZ = num("bsbZ"), bsbA = num("bsbA"), bsbG = num("bsbG");
+    const csbZ = num("csbZ"), csbA = num("csbA"), csbG = num("csbG");
+    const nh4Z = num("nh4Z"), nh4A = num("nh4A"), nh4G = num("nh4G");
+    const no2Z = num("no2Z"), no2A = num("no2A"), no2G = num("no2G");
+    const no3Z = num("no3Z"), no3A = num("no3A"), no3G = num("no3G");
+    const nAnorgZ = nh4Z + no2Z + no3Z;
+    const nAnorgA = nh4A + no2A + no3A;
+    const nAnorgG = num("nAnorgG");
+    const pZ = num("pZ"), pA = num("pA"), pG = num("pG");
+
+    function paramLine(name, z, a, g) {
+      doc.text(`${name}: Zulauf ${z.toFixed(3)} mg/l, Auslauf ${a.toFixed(3)} mg/l, Grenzwert ${g ? g.toFixed(3) + " mg/l" : "-"}`, 10, y);
+      y += 5;
+    }
+
+    paramLine("BSB5", bsbZ || 0, bsbA || 0, bsbG || 0);
+    paramLine("CSB", csbZ || 0, csbA || 0, csbG || 0);
+    paramLine("NH4-N", nh4Z || 0, nh4A || 0, nh4G || 0);
+    paramLine("NO2-N", no2Z || 0, no2A || 0, no2G || 0);
+    paramLine("NO3-N", no3Z || 0, no3A || 0, no3G || 0);
+    paramLine("Nges. anorg.", nAnorgZ || 0, nAnorgA || 0, nAnorgG || 0);
+    paramLine("Pges", pZ || 0, pA || 0, pG || 0);
+    y += 3;
+
+    // Grenzwert-Check
+    const exceeded = [];
+    function check(name, aus, gw) {
+      if (gw > 0 && aus > gw) exceeded.push(name);
+    }
+    check("BSB5", bsbA, bsbG);
+    check("CSB", csbA, csbG);
+    check("NH4-N", nh4A, nh4G);
+    check("NO2-N", no2A, no2G);
+    check("NO3-N", no3A, no3G);
+    check("Nges. anorg.", nAnorgA, nAnorgG);
+    check("Pges", pA, pG);
+
+    let autoBewertung;
+    if (exceeded.length === 0) {
+      autoBewertung = "Anlage i.O. (alle einzuhaltenden Grenzwerte eingehalten).";
+    } else {
+      autoBewertung = "Grenzwertüberschreitungen bei: " + exceeded.join(", ") + ".";
+    }
+
+    let zustand = "";
+    if (document.getElementById("zustandIO").checked) zustand = "Anlage i.O.";
+    else if (document.getElementById("zustandMaengel").checked) zustand = "Mängel vorhanden";
+
+    const paramText = val("paramInOrdnung");
+    const maengelText = val("maengelText");
+
+    doc.setFont(undefined, "bold");
+    doc.text("Beurteilung", 10, y);
+    doc.setFont(undefined, "normal");
+    y += 5;
+
+    const autoSplit = doc.splitTextToSize("Automatische Bewertung (Laborwerte): " + autoBewertung, 180);
+    doc.text(autoSplit, 10, y);
+    y += autoSplit.length * 5 + 3;
+
+    const zustandSplit = doc.splitTextToSize("Manuelle Beurteilung (Parameter / Zustand): " + (zustand || "-"), 180);
+    doc.text(zustandSplit, 10, y);
+    y += zustandSplit.length * 5 + 3;
+
+    if (paramText) {
+      const pSplit = doc.splitTextToSize("Parameter in Ordnung: " + paramText, 180);
+      doc.text(pSplit, 10, y);
+      y += pSplit.length * 5 + 3;
+    }
+    if (maengelText) {
+      const mSplit = doc.splitTextToSize("Mängel / Bemerkungen: " + maengelText, 180);
+      doc.text(mSplit, 10, y);
+      y += mSplit.length * 5 + 3;
+    }
+
+    y += 4;
+    doc.text("Ort: " + val("ort"), 10, y); y += 5;
+    doc.text("Datum: " + val("bewDatum"), 10, y); y += 5;
+    doc.text("Abw.mstr.: " + val("bearbeiter"), 10, y); y += 7;
+
+    // Unterschrift
+    doc.text("Unterschrift:", 10, y); y += 5;
+    if (sigMade) {
+      const imgData = canvas.toDataURL("image/png");
+      const sigWidth = 60;
+      const sigHeight = 60 * (canvas.height / canvas.width);
+      doc.addImage(imgData, "PNG", 10, y, sigWidth, sigHeight);
+      y += sigHeight + 5;
+    } else {
+      doc.text("(keine Unterschrift erfasst)", 10, y);
+      y += 5;
+    }
+
+    // Footer
+    const pageCount = doc.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.text("rm-umwelttechnik.de – Ihr Onlineshop für Umwelt- und Abwassertechnik", 10, 290);
+    }
+
+    const anlageName = val("anlage") || "Anlage";
+    const datumStr = val("datum") || new Date().toISOString().slice(0, 10);
+    const filename = `Protokoll_Labor_${datumStr}_${anlageName}.pdf`.replace(/[^a-zA-Z0-9_\-.]/g, "_");
+    doc.save(filename);
+  }
+</script>
+
+</body>
+</html>
